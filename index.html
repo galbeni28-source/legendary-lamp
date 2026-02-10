@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSK Monitor - Stable Mega Edition</title>
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-bg: #ffffff;
+            --primary-blue: #007aff;
+            --danger-red: #ff3b30;
+            --success-yellow: #ffcc00;
+        }
+
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 15px;
+            transition: background 0.2s;
+        }
+
+        body.alarm-red { background-color: var(--danger-red) !important; }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card-bg);
+            border-radius: 25px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        /* Verstecken von Elementen */
+        .hidden { display: none !important; }
+
+        /* Lehrer-Ansicht Style */
+        .qr-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 20px;
+            border: 3px solid var(--primary-blue);
+        }
+
+        /* Schüler-Ansicht Style */
+        .status-header {
+            width: 100%;
+            padding: 15px 0;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: var(--primary-blue);
+        }
+        .status-header.finished { background: var(--success-yellow); color: black; }
+
+        .name-input {
+            width: calc(100% - 30px);
+            padding: 12px;
+            border: 1px solid #d1d1d6;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        .scroll-area {
+            max-height: 350px;
+            overflow-y: auto;
+            background: #f9f9f9;
+            border-radius: 15px;
+            padding: 10px;
+            border: 1px solid #e5e5ea;
+            text-align: left;
+        }
+
+        .app-item {
+            display: flex;
+            padding: 12px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            border: 1px solid #efeff4;
+            cursor: pointer;
+        }
+        .app-item.selected { background: #e5f1ff; border-color: var(--primary-blue); }
+
+        .btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-yellow { background: var(--success-yellow); color: black; }
+        .btn-red { background: var(--danger-red); color: white; }
+    </style>
+</head>
+<body id="mainBody">
+
+    <div id="teacherView" class="app-container">
+        <div class="qr-card">
+            <h2 style="color: var(--primary-blue);">Lehrerpult</h2>
+            <p>Schüler müssen diesen Code scannen, um beizutreten:</p>
+            <div id="qrcode"></div>
+            <h3 id="lobbyDisplay">RSK-XXXX</h3>
+            <button class="btn btn-red" onclick="location.reload()">Neue Lobby starten</button>
+        </div>
+    </div>
+
+    <div id="studentView" class="app-container hidden">
+        <div id="statusTitle" class="status-header">Monitor aktiv</div>
+        
+        <input type="text" class="name-input" placeholder="Dein Vorname">
+        
+        <p style="font-size: 12px; color: #666;">Was nutzt du gerade?</p>
+        
+        <div class="scroll-area">
+            <div class="app-item" onclick="this.classList.toggle('selected')">Mebis</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">Anton</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">Schulmanager</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">LearningApps</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">YouTube</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">Wikipedia</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">DeepL</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">Word</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">PowerPoint</div>
+            <div class="app-item" onclick="this.classList.toggle('selected')">Teams</div>
+        </div>
+
+        <button class="btn btn-yellow" onclick="toggleFinished()">FERTIG (Gelb schalten)</button>
+        <button class="btn btn-red" onclick="leaveLobby()">Lobby verlassen</button>
+    </div>
+
+<script>
+    const body = document.getElementById('mainBody');
+    const teacherView = document.getElementById('teacherView');
+    const studentView = document.getElementById('studentView');
+    const statusTitle = document.getElementById('statusTitle');
+
+    // Prüfen, ob eine Lobby-ID in der URL ist
+    const urlParams = new URLSearchParams(window.location.search);
+    const lobbyId = urlParams.get('lobby');
+
+    if (lobbyId) {
+        // SCHÜLER MODUS
+        teacherView.classList.add('hidden');
+        studentView.classList.remove('hidden');
+    } else {
+        // LEHRER MODUS
+        generateTeacherQR();
+    }
+
+    function generateTeacherQR() {
+        const randomID = "RSK-" + Math.floor(1000 + Math.random() * 9000);
+        document.getElementById('lobbyDisplay').innerText = randomID;
+        
+        // Erstellt den Link, der den Schüler-Modus aktiviert
+        const joinUrl = window.location.origin + window.location.pathname + "?lobby=" + randomID;
+        const qrBox = document.getElementById('qrcode');
+        qrBox.innerHTML = `<img src="https://chart.googleapis.com/chart?chs=200x200&cht=qr&chl=${encodeURIComponent(joinUrl)}&choe=UTF-8">`;
+    }
+
+    function toggleFinished() {
+        this.isFinished = !this.isFinished;
+        statusTitle.innerText = this.isFinished ? "Status: Fertig" : "Monitor aktiv";
+        statusTitle.classList.toggle('finished', this.isFinished);
+    }
+
+    // Die wichtige Rot-Logik (Heartbeat) nur im Schüler-Modus
+    if (lobbyId) {
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                body.classList.add('alarm-red');
+            } else {
+                body.classList.remove('alarm-red');
+            }
+        });
+    }
+
+    function leaveLobby() {
+        if (confirm("Möchtest du gehen?")) {
+            window.location.href = window.location.pathname; // Zurück zum Lehrer-Start ohne Lobby-ID
+        }
+    }
+</script>
+
+</body>
+</html>
